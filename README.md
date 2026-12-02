@@ -1,133 +1,94 @@
-# AgentCard Skill
+# Agentcard Skill
 
-Give any AI agent the ability to create and manage virtual Visa cards, funded from a wallet the user tops up with Apple Pay or Google Pay.
+Let your AI agent buy anything online. This skill teaches an agent how to use the [Agentcard](https://agentcard.com/?utm_source=github&utm_medium=readme&utm_campaign=agent-card-skill) MCP tools: search and buy across millions of online stores, pay with the user's own card saved in the Agentcard Vault, issue one-time and multi-use virtual cards, and track orders. The user approves each purchase with a passkey, Face ID or their voice, or sets a rule ahead of time for the purchases that need no tap.
 
-This skill teaches AI agents how to use [AgentCard](https://agentcard.sh) MCP tools — creating cards, checking balances, paying for things, and more. It works with Claude Code, Cursor, Cline, Windsurf, and [40+ other agents](https://skills.sh).
+It works with Claude Code, Cursor, Cline, Windsurf and the other agents listed on [skills.sh](https://skills.sh).
 
-## Quick Install
+## Install
 
 ```bash
 npx skills add tiny-agent-company/agent-card-skill
 ```
 
-Then connect the MCP server to give your agent access to the tools:
+Then connect the MCP server, which gives the agent the tools. In Claude Code:
 
 ```bash
-# Claude Code (option A — built-in CLI command)
-agent-cards setup-mcp
-
-# Claude Code (option B — manual)
-claude mcp add --transport http agent-cards https://mcp.agentcard.sh/mcp
+claude mcp add --transport http agentcard https://mcp.agentcard.sh/mcp
 ```
 
-For Cursor, Windsurf, and other MCP-compatible agents, add to the MCP config file (`.cursor/mcp.json`, `.windsurf/mcp.json`, etc.):
+In Cursor, Windsurf and other MCP clients, add it to the MCP config file (`.cursor/mcp.json`, `~/.codeium/windsurf/mcp_config.json` and so on):
 
 ```json
 {
   "mcpServers": {
-    "agent-cards": {
+    "agentcard": {
       "url": "https://mcp.agentcard.sh/mcp"
     }
   }
 }
 ```
 
-**Restart your agent session after adding the MCP server** — tools don't load until next session.
+Restart the agent session after adding the server, because the tools load when a session starts. The first tool call opens a browser to sign in with OAuth, so there is no key to paste.
 
-Authentication is handled via OAuth — your agent will prompt you to sign in on first use.
+## Setup prompt
 
-## Setup Prompt
-
-Copy-paste this into your AI agent to have it set everything up:
+Paste this into your agent to have it set everything up:
 
 ```
-Set up AgentCard so I can create and manage virtual Visa cards from this agent.
+Set up Agentcard so this agent can buy things for me.
 
-Do these steps in order. Some steps require me to do something — wait for my confirmation before moving on.
+1. Install the skill: npx skills add tiny-agent-company/agent-card-skill
+2. Connect the MCP server: claude mcp add --transport http agentcard https://mcp.agentcard.sh/mcp
+   (in another client, add https://mcp.agentcard.sh/mcp to its MCP config instead)
+3. Tell me to restart this session so the tools load. Don't call the tools before the restart,
+   and don't fall back to curl or raw API calls.
 
-1. Install the AgentCard skill:
-   npx skills add tiny-agent-company/agent-card-skill
-
-2. Install the CLI:
-   npm install -g agent-cards
-
-3. Check if I'm already logged in:
-   agent-cards whoami
-   If not logged in, run: agent-cards login --email <my email>
-   (a one-time code lands in my email — ask me for it, then run:
-    agent-cards login --email <my email> --code <the code>)
-
-4. Connect the MCP server:
-   agent-cards setup-mcp
-   If that doesn't work, run: claude mcp add --transport http agent-cards https://mcp.agentcard.sh/mcp
-
-5. Tell me to restart this session so the MCP tools load.
-   Do NOT try to use the tools in this session — they won't work until restart.
-   Do NOT fall back to curl or raw API calls.
-
-After I restart the session, I'll ask you to list my cards to verify it works.
+After the restart I'll ask you to run whoami to check the connection.
 ```
 
-## Don't Have an Account?
+## What's included
 
-```bash
-npm install -g agent-cards
-agent-cards signup
-```
+`SKILL.md` teaches the agent when and how to use each tool: saving a card in the Vault, buying and checking out with `buy`, issuing single-use and multi-use cards, funding a balance, approvals and support. It also carries the safety rules, such as never showing a card number unless the user asks and confirming before an order is placed or a card is closed.
 
-## What's Included
+`references/setup.md` holds the connection steps, which the agent reads when the tools aren't loaded yet.
 
-**Skill** (`SKILL.md`) — Procedural knowledge that teaches the agent:
-- When and how to use each of the 44 AgentCard tools
-- Workflows: wallet funding (with the one-time verification code), card creation, single-use vs multi-use cards, balance checks, shopping & checkout (`buy`), payments, checkout autofill, withdrawals, plans, support
-- Safety rules: never expose PAN/CVV unprompted, confirm before closing cards, placing an order, or withdrawing
-- Error handling: verification codes, KYC, funding gates, approval flows
-
-**Setup guide** (`references/setup.md`) — Connection instructions the agent reads if tools aren't available yet.
-
-## What Can Your Agent Do?
+## What your agent can do
 
 | Capability | Tools |
 |-----------|-------|
-| Fund the wallet | `get_balance`, `add_funds`, `start_phone_verification`, `verify_phone`, `redeem_code`, `list_codes` |
-| Issue virtual cards | `create_card`, `submit_user_info` |
-| Verify identity | `start_kyc`, `get_kyc_status` |
-| Manage cards | `list_cards`, `get_card_balance`, `get_card_details`, `close_card`, `pause_card`, `resume_card`, `update_card_limit` |
-| Withdraw funds | `withdraw`, `create_withdrawal_recipient` |
-| Rewards | `get_rewards`, `redeem_rewards` |
-| View spending | `list_transactions`, `list_all_transactions`, `list_transactions_by_payment_method` |
-| Shop & check out | `buy`, `get_instructions`, `buy_list_merchants`, `buy_unlink_merchant` |
-| Bring your own card | `attach_card` |
-| Payment methods | `setup_payment_method`, `remove_payment_method`, `list_payment_methods`, `set_default_payment_method` |
-| Plans & limits | `get_plan`, `upgrade_plan`, `cancel_plan` |
-| Connected apps | `list_connections` |
-| Account identity | `whoami` |
-| Approvals | `approve_request` |
+| Shop and check out | `buy`, `get_instructions`, `buy_list_merchants`, `buy_connect`, `buy_connect_status`, `buy_unlink_merchant`, `surprise_me` |
+| Recurring deliveries | `manage_subscription` |
+| Save the user's card | `create_card`, `get_wallet_link`, `list_added_cards`, `remove_added_card` |
+| Issue and manage cards | `create_card`, `list_cards`, `get_card_balance`, `get_card_details`, `name_card`, `pause_card`, `resume_card`, `update_card_limit`, `close_card`, `recommend_card`, `allow_card_merchant` |
+| Card rules | `save_preset`, `list_presets`, `set_card_preset`, `get_card_preset`, `delete_preset` |
+| Approvals | `approve_request`, `list_pending_approvals` |
+| Fund a balance | `get_balance`, `add_funds`, `start_phone_verification`, `verify_phone`, `redeem_code` |
+| Verify identity | `start_kyc`, `get_kyc_status`, `submit_kyc_fields`, `submit_kyc_document`, `check_kyc_document`, `submit_user_info` |
+| Spending and rewards | `list_transactions`, `get_rewards`, `redeem_rewards` |
+| Account | `whoami`, `get_settings`, `get_plan`, `upgrade_plan`, `list_payment_methods`, `setup_payment_method`, `list_connections`, `revoke_connection`, `link_account` |
 | Support | `start_support_chat`, `send_support_message`, `read_support_chat` |
 
-## How It Works
+## How it works
 
-1. **Skill** = procedural knowledge (a markdown file that gets loaded into your agent's context)
-2. **MCP server** = tools (the actual API endpoints your agent calls)
-
-You need both. The skill teaches the agent *how* to use the tools effectively — workflows, safety rules, error handling. The MCP server provides the tools themselves.
+The skill is knowledge and the MCP server is the tools, and the agent needs both. The skill is a markdown file loaded into the agent's context that says which tool to call and in what order. The server runs the calls.
 
 ```
-User: "Create me a $25 virtual card"
+User: "Buy me a pack of AA batteries"
   ↓
-Agent reads SKILL.md → knows the workflow
+The agent reads SKILL.md and knows the buy workflow
   ↓
-Agent calls create_card(amount_cents: 2500) via MCP
+The agent calls buy("a pack of AA batteries") through MCP
   ↓
-Card issued → agent presents summary
+The user approves the total with a passkey, and the order is placed
 ```
 
 ## Links
 
-- [AgentCard](https://agentcard.sh) — Product website
-- [skills.sh](https://skills.sh) — Skill registry
-- [MCP Server](https://mcp.agentcard.sh/mcp) — Remote MCP endpoint (OAuth 2.1)
+- [Agentcard](https://agentcard.com/?utm_source=github&utm_medium=readme&utm_campaign=agent-card-skill)
+- [Docs](https://docs.agentcard.com/?utm_source=github&utm_medium=readme&utm_campaign=agent-card-skill)
+- [MCP server](https://github.com/tiny-agent-company/agentcard-mcp)
+- [skills.sh](https://skills.sh)
 
-## License & Security
+## License and security
 
-MIT — see [LICENSE](LICENSE). Security reports: see [SECURITY.md](SECURITY.md) or email felipe@agentcard.sh. This repo is a read-only mirror of the canonical skill in the Agentcard monorepo; the published copy is checksummed at `agentcard.sh/.well-known/agent-skills/index.json`.
+MIT, see [LICENSE](LICENSE). Report a security issue as [SECURITY.md](SECURITY.md) says, or email security@agentcard.com. This repo is a read-only mirror of the skill in the Agentcard monorepo, so a change here is overwritten by the next sync. The published copy is checksummed at `agentcard.sh/.well-known/agent-skills/index.json`.
