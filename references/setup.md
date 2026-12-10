@@ -4,34 +4,26 @@ Connect the AgentCard MCP server so your AI agent can manage virtual cards direc
 
 ## Step 1: Install CLI and Create Account
 
+A user does not need the CLI to use AgentCard. A new account is created by the browser sign-in the MCP server opens on first use, and that is the path to prefer. The CLI is the developer tool for building Agentcard into an app; `agent-cards signup` in it asks for a *company* invite, not a user account.
+
+If a user does want to sign in on this machine:
+
 ```bash
 npm install -g agent-cards
-agent-cards signup
-```
-
-In an interactive terminal, `agent-cards signup` runs **device login**: it prints a link + short code, the user approves in any browser (nothing is typed back into the terminal). Where the browser flow isn't available it falls back to emailing the user a one-time **code** (never a link) and prompting for it. If you are driving this for a user (no TTY), use the non-interactive flow:
-
-```bash
-agent-cards login --email their@email.com          # emails them a code, exits 2 with code_required
-# ask the user for the code from that email, then:
-agent-cards login --email their@email.com --code 123456
+agent-cards signin                                  # opens a browser sign-in
+agent-cards signin --email their@email.com          # no browser: emails them a code
+agent-cards signin --email their@email.com --code 123456
 ```
 
 ## Step 2: Connect the MCP Server
 
 ### Claude Code
 
-The CLI has a built-in setup command:
-
-```bash
-agent-cards setup-mcp
-```
-
-Or add manually:
-
 ```bash
 claude mcp add --transport http agent-cards https://mcp.agentcard.sh/mcp
 ```
+
+(The CLI's old `setup-mcp` shortcut was removed in the 2026-10-27 rewrite. Add the server with the command above.)
 
 **Important**: After adding the MCP server, the user must restart their Claude Code session for the tools to load. Tell them: "Please restart Claude Code (exit and re-enter) so the AgentCard tools load."
 
@@ -79,15 +71,6 @@ Get the token: `cat ~/.agent-cards/config.json | grep jwt`
 
 After restarting, call `list_cards`. If it returns a response (even an empty list), the connection is working.
 
-## CLI Fallback
+## There Is No CLI Fallback
 
-If MCP tools aren't available yet (e.g. before restart), you can use the CLI directly:
-
-```bash
-agent-cards cards list              # list cards
-agent-cards balance <card-id>       # check balance
-agent-cards transactions <card-id>  # view transactions
-agent-cards payment-method          # manage payment methods
-```
-
-Note: `agent-cards cards create` uses interactive prompts. Prefer the MCP `create_card` tool instead, or pipe input: `echo y | agent-cards cards create --amount 5`
+If the MCP tools aren't loaded yet, wait for the session restart. The `agent-cards` CLI has had no card, balance, transaction or payment-method commands since it was rewritten on 2026-10-27, so there is nothing to fall back to and no command worth guessing. An older global install may still answer one of the removed commands: that is a stale install, not a supported path, and what it reports about a card or a balance should not be trusted.
