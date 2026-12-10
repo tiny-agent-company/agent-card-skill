@@ -7,7 +7,7 @@ metadata:
   homepage: https://agentcard.sh
   docs: https://docs.agentcard.com
   registry: https://skills.sh
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # AgentCard
@@ -22,7 +22,7 @@ Tools are prefixed `mcp__agent-cards__*`. If no AgentCard tools are available, r
 
 To wire Agentcard into a company's own application (Vault link + Purchase API, the playbook `agent-cards integrate` runs), read `references/integrate.md`.
 
-**Important**: If you just added the MCP server in this session, the tools won't be available until the session restarts. Tell the user to restart their agent session, then come back and try again. Do NOT fall back to raw `curl` calls against the API — the API routes are internal and will change. Use either the MCP tools or the CLI (see [CLI Reference](#cli-reference)).
+**Important**: If you just added the MCP server in this session, the tools won't be available until the session restarts. Tell the user to restart their agent session, then come back and try again. Do NOT fall back to raw `curl` calls against the API, because the API routes are internal and will change, and do NOT fall back to the `agent-cards` CLI: it is the developer tool for building Agentcard into an app and has no card, balance, funding or identity commands (see [CLI Reference](#cli-reference)). There is no fallback for the workflows below. Wait for the tools.
 
 ## Available Tools
 
@@ -73,6 +73,7 @@ To wire Agentcard into a company's own application (Vault link + Purchase API, t
 | `upgrade_plan` | Start a Stripe Checkout to upgrade to the Basic plan |
 | `cancel_plan` | Cancel the active paid subscription (revert to Free) |
 | `list_connections` | List the third-party apps connected to the account via OAuth (read-only) |
+| `revoke_connection` | Sever one connected app's access, by the `clientId` `list_connections` returned (confirm with the user first) |
 | `approve_request` | Approve or deny a pending approval request |
 | `start_support_chat` | Open a new support conversation |
 | `send_support_message` | Send a message in a support conversation |
@@ -181,7 +182,7 @@ Saved payment methods are managed via Stripe and show up as their own spend grou
 
 ### Connected Apps
 
-Call `list_connections` to show which third-party apps the user has connected to their AgentCard account via OAuth, when each was connected, and whether it is still active. Read-only — to revoke an app, the user runs `agent-cards connections revoke <clientId>` in the CLI.
+Call `list_connections` to show which third-party apps the user has connected to their AgentCard account via OAuth, when each was connected, and whether it is still active. Read-only. To revoke an app, confirm with the user first, then call `revoke_connection` with the `clientId` that `list_connections` returned. The CLI has no connections command.
 
 ### Support Chat
 
@@ -215,20 +216,23 @@ Call `list_connections` to show which third-party apps the user has connected to
 
 ## CLI Reference
 
-If MCP tools aren't loaded yet (e.g. the server was just added and the session hasn't restarted), use the `agent-cards` CLI as a fallback. **Do not use raw curl/API calls** — the API routes are internal.
+The `agent-cards` CLI (npm `agent-cards`) is **not a fallback for this skill**. It is the developer tool a company uses to build Agentcard into its own app. Its own package description is "get an invite, sign in, and add the Commerce SDK to your app". It has no card, balance, transaction, funding or identity commands, so nothing in the workflows above can be done from a shell. Every one of those is an MCP tool. If the tools are not loaded, the answer is to restart the agent session, never to reach for a command.
+
+The commands it does have, for a developer wiring up an app:
 
 ```bash
-agent-cards cards list                  # list all cards
-agent-cards cards create --amount 5     # create a $5 card (interactive; walks through identity + funding on first run)
-agent-cards balance                     # show the cash balance (provisions the account on first run)
-agent-cards fund --amount 50            # add cash via Apple/Google Pay (may prompt for a one-time verification code)
-agent-cards kyc                         # verify identity (ID photo + face scan) when a flow asks for it
-agent-cards balance <card-id>           # check a single card
-agent-cards transactions <card-id>      # list one card's transactions
-agent-cards transactions                # list transactions across all cards
-agent-cards payment-method              # manage payment methods
-agent-cards setup-mcp                   # configure MCP server in Claude Code
-agent-cards support                     # start support chat
+agent-cards signup                      # tell us about your company to get an invite
+agent-cards signin                      # sign in to an Agentcard account on app.agentcard.sh
+agent-cards signout                     # clear the credentials stored on this machine
+agent-cards init                        # set up the Commerce SDK in this project
+agent-cards credentials                 # the company's sandbox or production client ID and secret
+agent-cards credentials links           # the redirect URIs Agentcard may send a shopper back to (add <link>, remove <link>)
+agent-cards fund                        # open the dashboard page where a company pays for its agents' live purchases
+agent-cards search <words...>           # search the company's users, cards and transactions
+agent-cards guide [name]                # instructions for a coding agent to build Agentcard in
+agent-cards support                     # chat with Agentcard support
 ```
 
-**Warning**: Several CLI commands (`cards create`, `wallet fund`, `signup`, `support`) use interactive prompts that crash or bail in non-interactive shells (`wallet fund` prompts for the one-time verification code when the account isn't verified yet). Do NOT run these from your shell — tell the user to run them in their own terminal. Commands safe to run from any shell: `whoami`, `cards list`, `balance`, `transactions`, `payment-method`, `wallet` (show only). Prefer MCP tools when available.
+Several of them ask questions when they run in a terminal, and each has flags for running without one (`--yes`, `--print`, `--email`/`--code`, `--message`, `--json`); read `agent-cards <command> --help` rather than guessing at one.
+
+**Do not guess a command that is not on this list.** A card, wallet, KYC, transaction or MCP-setup command has not existed since the CLI was rewritten on 2026-10-27, and an older global install may still answer one: that is a stale install talking, not a supported path. `agent-cards fund` is a *company* billing page and is unrelated to a user's wallet. The wallet is funded with the `add_funds` MCP tool.
